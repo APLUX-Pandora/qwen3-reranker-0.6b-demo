@@ -89,6 +89,29 @@ class DeviceReranker(BaseDocumentCompressor):
 
 Use it as the `base_compressor` of a `ContextualCompressionRetriever`. From another machine, set `base_url` to the HTTPS address below and add the `Authorization: Bearer <your-key>` header.
 
+- **Two-stage RAG (optional)**: recall top-K candidates from a local Embedding Demo server (started separately on port `7861`), then rerank them with this server on port `7862`:
+
+```python
+import json
+import urllib.request
+
+def post(url, payload):
+    req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        return json.load(resp)
+
+query, docs = "What causes the seasons on Earth?", ["...", "..."]
+embs = [d["embedding"] for d in post("http://localhost:7861/v1/embeddings",
+                                     {"model": "qwen3-embedding-0.6b", "input": [query, *docs]})["data"]]
+q_vec, doc_vecs = embs[0], embs[1:]
+top_k = sorted(range(len(docs)), key=lambda i: sum(a * b for a, b in zip(q_vec, doc_vecs[i])), reverse=True)[:5]
+candidates = [docs[i] for i in top_k]
+ranked = post("http://localhost:7862/v1/rerank",
+              {"model": "qwen3-reranker-0.6b", "query": query, "documents": candidates, "top_n": 3})["results"]
+for r in ranked:
+    print(r["relevance_score"], candidates[r["index"]])
+```
+
 ## Call it from another machine
 
 Start the server with an API key of your choice in a file:

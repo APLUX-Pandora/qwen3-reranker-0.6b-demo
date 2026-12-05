@@ -84,6 +84,12 @@ with RerankerModel.from_pretrained("models") as model:
         print(item.index, item.relevance_score)
 ```
 
+Or run the standalone example:
+
+```bash
+python examples/python/rerank_search.py
+```
+
 More in the [Python API](sdk/PYTHON_API.md) and [examples](examples/README.md).
 
 ## 5. OpenAI API
@@ -98,19 +104,32 @@ In a second terminal on the device, from the Demo root:
 
 ```bash
 source .venv/bin/activate
-pip install -r openai/requirements.txt
 ```
 
-```bash
-curl -s http://localhost:7862/v1/rerank -H "Content-Type: application/json" -d '{
-  "model": "qwen3-reranker-0.6b",
-  "query": "What causes the seasons on Earth?",
-  "documents": ["A marathon is 42.195 kilometres long.",
-                "Earth'"'"'s tilted axis changes how directly sunlight reaches each hemisphere."],
-  "top_n": 1}'
+```python
+import json
+import urllib.request
+
+body = json.dumps({
+    "model": "qwen3-reranker-0.6b",
+    "query": "What causes the seasons on Earth?",
+    "documents": [
+        "Earth's tilted axis changes how directly sunlight reaches each hemisphere.",
+        "A marathon is 42.195 kilometres long.",
+    ],
+    "top_n": 1,
+}).encode()
+req = urllib.request.Request(
+    "http://localhost:7862/v1/rerank",
+    data=body,
+    headers={"Content-Type": "application/json"},
+)
+with urllib.request.urlopen(req, timeout=300) as resp:
+    for item in json.load(resp)["results"]:
+        print(item["index"], item["relevance_score"])
 ```
 
-More in the [OpenAI API guide](openai/README.md): the Python example, `top_n` and `return_documents`, RAG framework setup, and calls from other machines.
+More in the [OpenAI API guide](openai/README.md): curl and Python examples, `top_n` and `return_documents`, RAG framework setup, and calls from other machines.
 
 ## Documentation
 
