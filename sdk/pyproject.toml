@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pandora-qwen3-reranker-0.6b"
+version = "1.0.0"
+description = "Qwen3-Reranker-0.6B on Qualcomm NPUs: rerank documents for a query"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = {text = "Apache-2.0 for the Python package and C header; Pandora Model and SDK License Agreement for lib/libpandora_reranker.so; third-party components under their own terms; see NOTICE and LICENSES/"}
+dependencies = ["numpy>=1.22", "pandora-runtime>=1.0.2,<2"]
+
+[tool.setuptools]
+packages = ["pandora_qwen3_reranker_0_6b"]

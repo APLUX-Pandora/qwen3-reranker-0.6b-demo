@@ -1,0 +1,5 @@
+include README.md PYTHON_API.md RUNTIME_API.md SHA256SUMS NOTICE setup.py
+recursive-include include *.h
+recursive-include lib *
+recursive-include LICENSES *
+include wheels/pandora_runtime-*.whl

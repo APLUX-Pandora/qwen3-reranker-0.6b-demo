@@ -1,0 +1,23 @@
+Qwen3-Reranker-0.6B SDK
+Copyright 2026 APLUX
+
+The Python package and public C header are APLUX-authored and licensed under the Apache License 2.0
+(LICENSES/Apache-2.0.txt). APLUX proprietary contributions in the compiled library (lib/libpandora_reranker.so)
+are licensed under the Pandora Model and SDK License Agreement (LICENSES/Pandora-Model-SDK.en.txt,
+LICENSES/Pandora-Model-SDK.zh-CN.txt), to the extent APLUX is entitled to license them.
+
+The compiled library statically links:
+- OpenSSL (libcrypto), Apache License 2.0. Copyright notices: LICENSES/OpenSSL-NOTICE.txt.
+- Hugging Face Tokenizers (Apache License 2.0) and the Rust crates it depends on, through Qualcomm's Genie C
+  wrapper. Crate list, licenses and notices: LICENSES/Tokenizer-Third-Party-Notices.txt.
+- JSON for Modern C++ (nlohmann/json), MIT, Copyright (c) 2013-2025 Niels Lohmann: LICENSES/nlohmann-json.txt.
+- Qualcomm Genie, under the applicable Qualcomm terms.
+
+lib/qnn248/ contains the Qualcomm QNN runtime libraries with their vendor license (LICENSE.pdf) and
+third-party notices (NOTICE.txt).
+
+The SDK requires the Pandora Runtime wheel (pandora-runtime, Apache License 2.0, shipped in wheels/ with its own
+LICENSE and NOTICE) and NumPy, which pip installs separately under its own license.
+wheels/ also contains the APLUX pandora-openai wheel (Apache License 2.0, with its own LICENSE and NOTICE), which
+the rerank API server in openai/ installs; pip installs its dependencies separately under their own licenses.
+Aidlux LMS, FastRPC, the driver and DSP firmware are device prerequisites under their own terms.

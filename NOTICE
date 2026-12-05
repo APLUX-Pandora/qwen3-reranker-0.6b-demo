@@ -1,0 +1,26 @@
+Qwen3-Reranker-0.6B Demo
+Copyright 2026 APLUX
+
+APLUX-authored Web Demo, OpenAI API server and examples, SDK Python package and public C header are licensed under
+the Apache License 2.0 (LICENSES/Apache-2.0.txt). APLUX proprietary contributions in the compiled SDK library are
+licensed under the Pandora Model and SDK License Agreement (LICENSES/Pandora-Model-SDK.en.txt,
+LICENSES/Pandora-Model-SDK.zh-CN.txt), to the extent APLUX is entitled to license them.
+
+The Qwen3-Reranker-0.6B model and tokenizer are from the Qwen team (https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)
+under the Apache License 2.0. Model derivatives (quantization, fixed-shape compilation and encryption) are delivered
+separately on Hugging Face with their own NOTICE.
+
+The compiled SDK library statically links OpenSSL (libcrypto, Apache License 2.0), Hugging Face Tokenizers
+(Apache License 2.0) and its Rust crate dependencies, JSON for Modern C++ (nlohmann/json, MIT) and Qualcomm Genie
+(applicable Qualcomm terms). Their notices are in sdk/NOTICE and sdk/LICENSES/ (OpenSSL-NOTICE.txt,
+Tokenizer-Third-Party-Notices.txt, nlohmann-json.txt).
+
+sdk/lib/qnn248/ contains the Qualcomm QNN runtime libraries with their vendor license (LICENSE.pdf) and
+third-party notices (NOTICE.txt).
+
+sdk/wheels/ contains the APLUX pandora-runtime wheel and pandora-openai wheel, both Apache License 2.0, each
+carrying its own LICENSE and NOTICE.
+
+Installed separately by pip under their own licenses: numpy (SDK), huggingface_hub (model download) and the
+dependencies of pandora-openai. Aidlux LMS, FastRPC, the driver and DSP firmware are device prerequisites under
+their own terms.

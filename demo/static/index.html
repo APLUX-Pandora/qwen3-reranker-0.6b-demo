@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Qwen3-Reranker-0.6B</title>
+  <link rel="icon" type="image/svg+xml" href="/static/pandora-mark.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/demo.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <h1>Qwen3-Reranker-0.6B</h1>
+      <div class="brand">
+        <img class="logo" src="/static/logo.png" alt="APLUX">
+        <span class="divider" aria-hidden="true"></span>
+        <img class="mark" src="/static/pandora-mark.svg" alt="">
+        <span class="name">Pandora</span>
+      </div>
+    </header>
+    <main>
+      <div class="session-bar">
+        <div class="tabs" role="tablist" aria-label="Demo features">
+          <button type="button" id="rerank-tab" role="tab" aria-selected="true" aria-controls="rerank">Rerank documents</button>
+        </div>
+        <div class="connection" aria-live="polite">
+          <span id="indicator" class="dot" aria-hidden="true"></span><span>On-device</span>
+          <span id="chip" class="connection-note"></span><span id="model-status" class="connection-note">Checking model status</span>
+        </div>
+      </div>
+      <section id="rerank" class="tab-panel" role="tabpanel" aria-labelledby="rerank-tab">
+        <div class="retrieval-layout">
+          <section class="panel" aria-labelledby="library-heading">
+            <h2 id="library-heading">Document library</h2>
+            <p id="library-status" class="muted" aria-live="polite">Loading documents</p>
+            <div class="selection">
+              <button type="button" id="select-all" class="link">Select all</button>
+              <button type="button" id="select-none" class="link">Clear selection</button>
+            </div>
+            <div id="library" class="library" aria-label="Candidate documents" tabindex="0"></div>
+            <form id="document-form" class="add-document">
+              <label>Title (optional)<input id="document-title" type="text" maxlength="80"></label>
+              <label>Paste document text<textarea id="document-body" rows="3"></textarea></label>
+              <label>Or upload a UTF-8 .txt file<input id="document-file" type="file" accept=".txt,text/plain"></label>
+              <button class="primary" type="submit" disabled>Add document</button>
+            </form>
+            <p id="document-error" class="error" role="alert" hidden></p>
+          </section>
+          <section class="panel" aria-labelledby="rerank-heading">
+            <h2 id="rerank-heading">Rerank by relevance</h2>
+            <p class="muted">Each selected document gets a relevance score from 0 to 1 for the query. A higher score means a better match.</p>
+            <div id="query-examples" class="examples" aria-label="Rerank examples"></div>
+            <form id="rerank-form" novalidate>
+              <label>Query<textarea id="query" rows="3" required></textarea></label>
+              <label class="inline">Top N (optional)<input id="top-n" type="number" min="1" step="1" inputmode="numeric" placeholder="All"></label>
+              <details class="advanced">
+                <summary>Advanced</summary>
+                <label>Instruction<textarea id="instruction" rows="2"></textarea></label>
+                <p class="muted">Leave empty to use the default instruction: <q id="default-instruction"></q></p>
+              </details>
+              <button class="primary" type="submit" disabled>Rerank</button>
+            </form>
+            <p id="rerank-error" class="error" role="alert" hidden></p>
+            <p id="results-status" class="muted" aria-live="polite" hidden></p>
+            <ol id="results" class="results"></ol>
+          </section>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="metrics-heading">
+        <h2 id="metrics-heading">On-device performance</h2>
+        <dl class="metrics">
+          <div><dt>Latest rerank</dt><dd id="score-time">—</dd></div>
+          <div><dt>Documents scored</dt><dd id="scored">—</dd></div>
+          <div><dt>Average time per document</dt><dd id="average-time">—</dd></div>
+          <div><dt>Input tokens</dt><dd id="input-tokens">—</dd></div>
+          <div><dt>Model load time</dt><dd id="load-time">—</dd></div>
+          <div><dt>First rerank</dt><dd id="first-rerank">—</dd></div>
+          <div><dt>Maximum input</dt><dd id="max-input">—</dd></div>
+        </dl>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

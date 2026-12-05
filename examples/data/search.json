@@ -1,0 +1,17 @@
+{
+  "query": "What causes the seasons on Earth?",
+  "documents": [
+    {"id": "astro-01", "text": "Seasons happen because Earth's axis is tilted about 23.5 degrees, so each hemisphere receives more direct sunlight for part of the year."},
+    {"id": "astro-02", "text": "地球自转轴倾斜约 23.5 度，南北半球在一年中轮流得到更直射的阳光，于是形成了四季。"},
+    {"id": "astro-03", "text": "Earth's distance from the Sun changes only slightly during its orbit and is not the main reason for summer and winter."},
+    {"id": "astro-04", "text": "At mid latitudes, summer days are longer than winter days, so the ground has more hours to warm up."},
+    {"id": "weather-05", "text": "Monsoon seasons in South Asia follow a yearly reversal of the prevailing winds."},
+    {"id": "astro-06", "text": "The Moon goes through a full cycle of phases about every 29.5 days."},
+    {"id": "astro-07", "text": "Ocean tides are caused mainly by the Moon's gravity pulling on the water."},
+    {"id": "calendar-08", "text": "A leap year adds one day to February every four years to keep the calendar in step with Earth's orbit."},
+    {"id": "culture-09", "text": "春节是中国最重要的传统节日之一，家人会在除夕团聚。"},
+    {"id": "food-10", "text": "A sourdough starter needs regular feeding with flour and water to stay active."},
+    {"id": "code-11", "text": "Python lists keep their items in the order they were added."},
+    {"id": "sport-12", "text": "A marathon is 42.195 kilometres long."}
+  ]
+}
