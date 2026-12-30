@@ -5,7 +5,7 @@
   <a href="https://github.com/APLUX-Pandora/qwen3-reranker-0.6b-demo"><img src="https://img.shields.io/badge/GitHub-QWEN3--RERANKER--0.6B-000000?style=for-the-badge&amp;logo=github&amp;logoColor=white&amp;labelColor=555555" alt="GitHub: Qwen3-Reranker-0.6B"></a>
 </p>
 
-Score how well each document answers a query and rerank the documents, on compatible Qualcomm NPUs.
+Score how well each document answers a query and rerank the documents on compatible Qualcomm NPUs with PNPU.
 
 Based on [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B).
 
@@ -22,7 +22,7 @@ cd qwen3-reranker-0.6b-demo
 
 ### Prepare the device
 
-Use a compatible Linux device with Aidlux LMS and the required drivers, DSP firmware and BSP/FastRPC support. The SDK includes its QNN runtime libraries; no separate QNN installation or path configuration is required.
+Use a compatible Linux device with Aidlux LMS and the required drivers, DSP firmware and BSP/FastRPC support. The SDK includes its PNPU runtime libraries; no separate runtime installation or path configuration is required.
 
 Check the activation:
 
@@ -52,19 +52,22 @@ This installs the SDK, the Web Demo and the Hugging Face CLI. To use only the SD
 
 ## 2. Get the model
 
-Download the shared files and one device target. The commands below use QCS8550; for another device, use the folder in the [targets table](docs/MODEL_SETUP.md#targets).
+A single encrypted `.pnpu` model file works across all supported devices. For a private model, run `hf auth login` first.
 
-For a private model, run `hf auth login` first.
+| File | Quantization |
+| --- | --- |
+| `targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu` | Q8_0 |
 
 ```bash
-hf download APLUX-Pandora/Qwen3-Reranker-0.6B --local-dir models --exclude "targets/*" --exclude "media/*" --exclude README.md --exclude .gitattributes
-hf download APLUX-Pandora/Qwen3-Reranker-0.6B --local-dir models --include "targets/qcs8550_qnn248/*"
+hf download APLUX-Pandora/Qwen3-Reranker-0.6B --local-dir models --include "targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu"
 ```
+
+See [Model setup](docs/MODEL_SETUP.md) for device requirements, target details and troubleshooting.
 
 ## 3. Run the Web Demo
 
 ```bash
-bash demo/run.sh --port 7863
+bash demo/run.sh --model-file models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu --port 7863
 ```
 
 Open `http://127.0.0.1:7863/` once the console reports that the Demo is listening. Select an example to fill the query and choose documents, then select **Rerank**. To open the page from another machine on a trusted network, add `--host 0.0.0.0`. Stop it with `Ctrl+C`. See the [Web Demo guide](demo/README.md).
@@ -76,7 +79,7 @@ In the same environment, from the Demo root:
 ```python
 from pandora_qwen3_reranker_0_6b import RerankerModel
 
-with RerankerModel.from_pretrained("models") as model:
+with RerankerModel.from_pretrained("models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu") as model:
     ranked = model.rerank("What causes the seasons on Earth?",
                           ["Earth's tilted axis changes how directly sunlight reaches each hemisphere.",
                            "A marathon is 42.195 kilometres long."], top_n=1)
@@ -97,7 +100,7 @@ More in the [Python API](sdk/PYTHON_API.md) and [examples](examples/README.md).
 Rerank over HTTP in the Cohere / Jina format that RAG frameworks use (`POST /v1/rerank`; OpenAI has no rerank endpoint). Start the server on the device (the Web Demo in section 3 starts the same server when it is not running; if it is already running, skip this step):
 
 ```bash
-sh openai/start.sh   # rerank API on port 7862
+sh openai/start.sh --model-file models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu --port 7862
 ```
 
 In a second terminal on the device, from the Demo root:
@@ -136,7 +139,7 @@ More in the [OpenAI API guide](openai/README.md): curl and Python examples, `top
 - [Model setup](docs/MODEL_SETUP.md): device requirements, targets, download and folder layout
 - [Python API](sdk/PYTHON_API.md): every public class, method and parameter
 - [C ABI](docs/C_ABI.md): native integration
-- [Examples](examples/README.md): runnable Python and C examples
+- [Examples](examples/README.md): runnable Python examples
 - [OpenAI API guide](openai/README.md): the rerank HTTP server, its examples and RAG framework setup
 - [Runtime](sdk/RUNTIME_API.md): hardware settings for advanced use (CPU affinity, performance mode, NPU)
 

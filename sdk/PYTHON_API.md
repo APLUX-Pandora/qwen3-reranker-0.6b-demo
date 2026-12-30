@@ -1,13 +1,13 @@
 # Python API
 
-`pandora_qwen3_reranker_0_6b` · Loads Qwen3-Reranker-0.6B on the Qualcomm NPU and scores how well each document answers a query.
+`pandora_qwen3_reranker_0_6b` · Loads Qwen3-Reranker-0.6B on the Qualcomm NPU with PNPU and scores how well each document answers a query.
 
 ## Quick start
 
 ```python
 from pandora_qwen3_reranker_0_6b import RerankerModel
 
-with RerankerModel.from_pretrained("models") as model:
+with RerankerModel.from_pretrained("models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu") as model:
     ranked = model.rerank("What causes the seasons on Earth?",
                           ["Earth's tilted axis changes how directly sunlight reaches each hemisphere.",
                            "A marathon is 42.195 kilometres long."], top_n=1)
@@ -21,7 +21,7 @@ Each query and document pair is filled into the model's template with the instru
 
 | Name | Signature | Returns | Purpose |
 | --- | --- | --- | --- |
-| `RerankerModel.from_pretrained` | `(model_dir, *, runtime=None)` | `RerankerModel` | Load a model folder |
+| `RerankerModel.from_pretrained` | `(model_file, *, async_init=True, load_threads=3, runtime=None)` | `RerankerModel` | Load an encrypted `.pnpu` model file |
 | `rerank` | `(query, documents, *, instruction=None, top_n=None)` | `tuple[RerankResult, ...]` | Rank documents for a query, best first |
 | `rerank_with_metadata` | `(query, documents, *, instruction=None, top_n=None)` | `RerankOutput` | `rerank` plus token count and native timings |
 | `score` | `(pairs, *, instruction=None)` | `numpy.ndarray` | Scores of `(query, document)` pairs in input order |
@@ -41,15 +41,23 @@ Each query and document pair is filled into the model's template with the instru
 | `score_range` | `(0.0, 1.0)` |
 | `encoding_statistics` | `True`: `rerank_with_metadata` returns native timings |
 | `max_concurrency` | `1`: calls on one model run one at a time |
+| `backend` | `"pnpu"` |
+| `model_format` | `"pnpu"` |
+| `lms_authorized` | `True` |
+| `async_init`, `load_threads` | Active parallel loading settings (`True` / `3` by default) |
+| `target` | Active target name (e.g. `"qcs8550"`) |
+| `htp_sessions` | Active HTP session count |
 
 ## Parameters
 
-### `from_pretrained`
+### PNPU loading options
 
 | Parameter | Type | Default | Range / unit | Meaning |
 | --- | --- | --- | --- | --- |
-| `model_dir` | `str` or path | required | folder | The folder from [Get the model](../README.md#2-get-the-model): `models.json`, the shared files and the target for this device's SoC |
-| `runtime` | `Runtime` or `None` | `None` | | Hardware settings; `None` applies the defaults. See [Runtime](RUNTIME_API.md) |
+| `model_file` | `str` or path | required | `.pnpu` file | Explicit path to the encrypted `.pnpu` model file |
+| `async_init` | `bool` | `True` | | Enable parallel loading on PNPU (`False` forces 1-thread serial load) |
+| `load_threads` | `int` | `3` | `1..16` | Parallel loading threads on PNPU when `async_init=True` |
+| `runtime` | `Runtime` or `None` | `None` | | Hardware settings; `None` applies the defaults. Passing a `Runtime` configured for an unsupported backend raises `UnsupportedFeatureError`. See [Runtime](RUNTIME_API.md) |
 
 ### `rerank` and `rerank_with_metadata`
 
@@ -69,7 +77,7 @@ Each query and document pair, with the template, instruction and special tokens,
 | `pairs` | `list[tuple[str, str]]` | required | at least one | `(query, document)` pairs; queries non-blank |
 | `instruction` | `str` or `None` | `None` | non-blank | As for `rerank` |
 
-`rerank` and `score` give the same score for the same pair and instruction.
+`rerank` and `score` give the same score for the same pair and instruction. Because this is a pure text-reranking model without autoregressive sampling parameters, the generative PNPU sampling option `prefill_error_threshold` (`0..99`, default `0`) is not exposed on `rerank` or `score` calls (effective value is fixed at `0`).
 
 ## Results and cleanup
 
@@ -88,7 +96,7 @@ Each query and document pair, with the template, instruction and special tokens,
 | --- | --- | --- |
 | `results` | `tuple[RerankResult, ...]` | Same as `rerank` |
 | `prompt_tokens` | `int` | Tokens of all scored pairs, template and special tokens included |
-| `statistics` | read-only mapping | `pairs`, `prompt_tokens`, `tokenize_ms`, `prefill_ms` (NPU prefill), `score_ms` (native encoding of all pairs), `total_native_request_ms` (the whole call in the native library) |
+| `statistics` | read-only mapping | `pairs`, `prompt_tokens`, `tokenize_ms`, `prefill_ms` (NPU prefill), `score_ms` (native scoring of all pairs), `total_native_request_ms` (the whole call in the native library) |
 
 `score` returns a new `numpy.float32` array of shape `(N,)`.
 
@@ -98,12 +106,13 @@ Every SDK error has a read-only `category`; `InputError` also has `code`.
 
 | Exception | Category | When |
 | --- | --- | --- |
-| `InputError` (`ValueError`) | `input` | Wrong type, blank query or instruction (empty or only ASCII spaces, tabs and line breaks), empty list, invalid `top_n`, NUL characters; a pair over `max_input_tokens` (`code == "context_length_exceeded"`) |
-| `ResourceError` (`OSError`) | `resource` | Model folder, file or this device's target missing or unreadable |
+| `InputError` (`ValueError`) | `input` | Wrong type, blank query or instruction (empty or only ASCII spaces, tabs and line breaks), empty list, invalid `top_n`, NUL characters, unencrypted weight files or tampered `.pnpu`; a pair over `max_input_tokens` (`code == "context_length_exceeded"`) |
+| `UnsupportedFeatureError` (`NotImplementedError`) | `unsupported` | Unsupported Runtime options, unsupported `performance_mode`, or unavailable NPU `device_id` |
+| `ResourceError` (`OSError`) | `resource` | Model file missing or unreadable |
 | `AuthorizationError` (`PermissionError`) | `authorization` | Aidlux LMS authorization failed |
-| `BackendError` (`RuntimeError`) | `backend` | QNN, Genie or Runtime failure |
+| `BackendError` (`RuntimeError`) | `backend` | PNPU or Runtime failure |
 | `ClosedError` (`RuntimeError`) | `closed` | Call after `close()` |
-| `BusyError` (`RuntimeError`) | `busy` | Not raised by the Python API, which runs calls one at a time; the C ABI reports concurrent calls |
+| `BusyError` (`RuntimeError`) | `busy` | Another call or PNPU model instance is active |
 | `InternalError` (`RuntimeError`) | `internal` | Unexpected SDK error |
 
 All derive from `RerankerError`. After an input error the model stays usable.
@@ -113,7 +122,7 @@ All derive from `RerankerError`. After an input error the model stays usable.
 `from_pretrained` loads synchronously. Calls from several threads run one at a time. `close()` waits for a running call, then releases the model; it is safe to call twice, and later calls raise `ClosedError`. Results and score arrays belong to the caller and stay valid after `close()`. Without a `with` block, call `close()` when done.
 
 ```python
-model = RerankerModel.from_pretrained("models")
+model = RerankerModel.from_pretrained("models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu")
 try:
     scores = model.score([("What causes the seasons on Earth?", "Earth's axis is tilted.")])
 finally:

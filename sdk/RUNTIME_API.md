@@ -1,6 +1,6 @@
 # Runtime
 
-`pandora_qwen3_reranker_0_6b` · Hardware settings for advanced use: CPU affinity, QNN performance mode, QNN priority and NPU device.
+`pandora_qwen3_reranker_0_6b` · Hardware settings for advanced use: CPU affinity, performance mode and NPU device (PNPU).
 
 Most applications do not need this page. When you load a model without `runtime=`, or with `runtime=None`, the SDK applies the default settings below. Use a Runtime only to change those settings.
 
@@ -10,7 +10,6 @@ Most applications do not need this page. When you load a model without `runtime=
 | --- | --- |
 | CPU affinity | `"default"`: the SDK's recommended CPUs for the detected SoC |
 | Performance mode | `"burst"` |
-| Priority | `"normal"` |
 | NPU device | `0` |
 
 The recommended CPUs are QCS8625: CPU 2, 3, 7 (`0x8c`); QCS8275: CPU 1, 2, 3 (`0x0e`); all other SoCs, including QCS8550 and QCS9075: CPU 5, 6, 7 (`0xe0`).
@@ -20,9 +19,11 @@ The recommended CPUs are QCS8625: CPU 2, 3, 7 (`0x8c`); QCS8275: CPU 1, 2, 3 (`0
 | Option | Values |
 | --- | --- |
 | `CpuOptions.affinity` | `"default"`, or a nonempty list of CPU IDs such as `[1, 2, 3]`. The CPUs must exist, be online and be allowed for the process. |
-| `QnnOptions.performance_mode` | One of the performance modes below. |
-| `QnnOptions.priority` | `"low"`, `"normal"`, `"normal_high"` or `"high"`. |
-| `QnnOptions.device_id` | An NPU device ID available on the target, for example `1` for the second NPU on QCS9075. |
+| `CpuOptions.audio_affinity` | Optional (`None` or `"default"` inherits `affinity`), or a nonempty list of CPU IDs for host audio preprocessing. |
+| `CpuOptions.video_affinity` | Optional (`None` or `"default"` inherits `affinity`), or a nonempty list of CPU IDs for host video preprocessing. |
+| `CpuOptions.vision_affinity` | Optional (`None` or `"default"` inherits `affinity`), or a nonempty list of CPU IDs for host vision/image preprocessing. |
+| `PnpuOptions.performance_mode` | `"burst"`, `"sustained_high_performance"`, `"high_performance"`, `"balanced"`, `"low_balanced"`, `"high_power_saver"`, `"power_saver"`, `"low_power_saver"`. Unsupported modes (`"extreme_power_saver"`, `"system_settings"`) raise `UnsupportedFeatureError`. |
+| `PnpuOptions.device_id` | `int` (default `0` for single NPU `0`, `1` for the second NPU on QCS9075) or a list of distinct IDs such as `[0, 1]` on QCS9075 (IQ9) for dual-NPU execution. Requesting an unavailable NPU raises `UnsupportedFeatureError`. |
 
 Invalid types or values raise an error when the Runtime is created. Unsupported settings, missing CPUs and unavailable devices raise an error; the SDK never ignores, narrows or replaces a setting silently. Settings are fixed for the lifetime of a Runtime.
 
@@ -32,28 +33,29 @@ Invalid types or values raise an error when the Runtime is created. Unsupported 
 | --- | --- |
 | `"burst"`, `"sustained_high_performance"`, `"high_performance"` | On |
 | `"balanced"`, `"low_balanced"` | Off |
-| `"high_power_saver"`, `"power_saver"`, `"low_power_saver"`, `"extreme_power_saver"` | Off |
-| `"system_settings"` | Off; the system manages performance |
+| `"high_power_saver"`, `"power_saver"`, `"low_power_saver"` | Off |
 
-The modes are listed from highest performance to lowest power. The SDK applies the RPC settings recommended by QNN for each mode; they are not user options.
+The modes are listed from highest performance to lowest power. The SDK applies the recommended RPC settings for each mode; they are not user options.
 
 ## Supported by this SDK
 
 | Option | Supported values |
 | --- | --- |
 | `CpuOptions.affinity` | All values above |
-| `QnnOptions.performance_mode` | All values above |
-| `QnnOptions.priority` | All values above |
-| `QnnOptions.device_id` | All values above; a device the target does not have raises `BackendError` when the model loads |
+| `PnpuOptions.performance_mode` | The 8 modes listed above (`"extreme_power_saver"` and `"system_settings"` raise `UnsupportedFeatureError`) |
+| `PnpuOptions.device_id` | `0`, `1` (QCS9075), `[0, 1]` (QCS9075); unavailable IDs raise `UnsupportedFeatureError` |
 
 ## Usage
 
 ```python
-from pandora_qwen3_reranker_0_6b import RerankerModel, Runtime, CpuOptions, QnnOptions
+from pandora_qwen3_reranker_0_6b import RerankerModel, Runtime, CpuOptions, PnpuOptions
 
 with Runtime(cpu=CpuOptions(affinity=[5, 6, 7]),
-             qnn=QnnOptions(performance_mode="balanced", device_id=0)) as runtime:
-    with RerankerModel.from_pretrained("models", runtime=runtime) as model:
+             pnpu=PnpuOptions(performance_mode="balanced", device_id=0)) as runtime:
+    with RerankerModel.from_pretrained(
+        "models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu",
+        runtime=runtime,
+    ) as model:
         print(model.score([("What causes the seasons on Earth?", "Earth's axis is tilted.")]))
     print(runtime.status())
 ```
@@ -67,7 +69,7 @@ with Runtime(cpu=CpuOptions(affinity=[5, 6, 7]),
 | `soc_id` | Detected SoC ID, or `None` |
 | `cpu_affinity` | Requested affinity |
 | `cpu_mask` | Submitted CPU mask, such as `"0xe0"` |
-| `performance_mode`, `priority`, `device_id` | Submitted QNN settings |
+| `performance_mode`, `device_id`, `device_ids` | Submitted NPU settings (`device_ids` is a sorted list of active NPU IDs) |
 | `rpc_control_latency_us`, `rpc_polling_time_us` | Submitted RPC settings |
 
 ## Lifecycle

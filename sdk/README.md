@@ -1,14 +1,14 @@
 # Qwen3-Reranker-0.6B SDK
 
-Loads Qwen3-Reranker-0.6B on the Qualcomm NPU and scores how well each document answers a query.
+Loads Qwen3-Reranker-0.6B on the Qualcomm NPU with PNPU and scores how well each document answers a query.
 
 ## What's included
 
 | Path | Content |
 | --- | --- |
 | `pandora_qwen3_reranker_0_6b/` | Python package (`from pandora_qwen3_reranker_0_6b import RerankerModel`) |
-| `include/` | C header |
-| `lib/` | Prebuilt native library with its QNN runtime |
+| `include/` | C headers (`pandora_reranker.h`, `pandora_runtime.h`) |
+| `lib/` | Prebuilt native library (`libpandora_reranker.so`) and 5-architecture Hexagon HTP DSP skels under `lib/pnpu/` |
 | `SHA256SUMS` | Checksums of the shipped files |
 
 ## Install
@@ -27,7 +27,7 @@ The device must pass `sudo lms check`. The SDK does not install LMS or drivers a
 ```python
 from pandora_qwen3_reranker_0_6b import RerankerModel
 
-with RerankerModel.from_pretrained("models") as model:
+with RerankerModel.from_pretrained("models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu") as model:
     ranked = model.rerank("What causes the seasons on Earth?",
                           ["Earth's tilted axis changes how directly sunlight reaches each hemisphere.",
                            "A marathon is 42.195 kilometres long."], top_n=1)

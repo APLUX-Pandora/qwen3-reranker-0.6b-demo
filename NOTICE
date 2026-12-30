@@ -7,16 +7,14 @@ licensed under the Pandora Model and SDK License Agreement (LICENSES/Pandora-Mod
 LICENSES/Pandora-Model-SDK.zh-CN.txt), to the extent APLUX is entitled to license them.
 
 The Qwen3-Reranker-0.6B model and tokenizer are from the Qwen team (https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)
-under the Apache License 2.0. Model derivatives (quantization, fixed-shape compilation and encryption) are delivered
-separately on Hugging Face with their own NOTICE.
+under the Apache License 2.0. Model derivatives (quantization, compilation and encryption) are delivered separately
+on Hugging Face with their own NOTICE.
 
-The compiled SDK library statically links OpenSSL (libcrypto, Apache License 2.0), Hugging Face Tokenizers
-(Apache License 2.0) and its Rust crate dependencies, JSON for Modern C++ (nlohmann/json, MIT) and Qualcomm Genie
-(applicable Qualcomm terms). Their notices are in sdk/NOTICE and sdk/LICENSES/ (OpenSSL-NOTICE.txt,
-Tokenizer-Third-Party-Notices.txt, nlohmann-json.txt).
+The compiled SDK library (sdk/lib/libpandora_reranker.so) statically links:
+- llama.cpp / ggml (MIT, LICENSES/llama-cpp-MIT.txt)
+- JSON for Modern C++ (nlohmann/json, MIT, sdk/LICENSES/nlohmann-json.txt)
 
-sdk/lib/qnn248/ contains the Qualcomm QNN runtime libraries with their vendor license (LICENSE.pdf) and
-third-party notices (NOTICE.txt).
+sdk/lib/pnpu/ contains the 5-architecture Hexagon HTP DSP skel libraries.
 
 sdk/wheels/ contains the APLUX pandora-runtime wheel and pandora-openai wheel, both Apache License 2.0, each
 carrying its own LICENSE and NOTICE.

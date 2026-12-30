@@ -112,8 +112,11 @@ def _stop(proc):
             proc.wait(timeout=5)
 
 
+_DEFAULT_PNPU_MODEL = Path("models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu")
+
+
 @contextmanager
-def _ensure_api_server(api_base, model_dir, timeout=180.0):
+def _ensure_api_server(api_base, *, model_file=None, async_init=None, load_threads=None, timeout=180.0):
     """Reuse an already-running rerank API server, or start local openai/serve.py and stop it on exit.
 
     Yields the model load time in seconds, or None when an existing server is reused.
@@ -128,12 +131,19 @@ def _ensure_api_server(api_base, model_dir, timeout=180.0):
 
     serve_py = Path(__file__).resolve().parents[1] / "openai" / "serve.py"
     port = parsed.port or 7862
+    mf = model_file if model_file is not None else _DEFAULT_PNPU_MODEL
     cmd = [
         sys.executable, str(serve_py),
         "--host", "127.0.0.1",
         "--port", str(port),
-        "--model-dir", str(model_dir),
+        "--model-file", str(mf),
     ]
+    if async_init is False:
+        cmd.append("--no-async-init")
+    elif async_init is True:
+        cmd.append("--async-init")
+    if load_threads is not None:
+        cmd.extend(["--load-threads", str(load_threads)])
     started = perf_counter()
     proc = subprocess.Popen(cmd, start_new_session=True)
     try:
@@ -358,16 +368,29 @@ def main():
     parser = argparse.ArgumentParser(description="Run the Qwen3 Reranker Web Demo (via the rerank API).")
     parser.add_argument("--host", default="127.0.0.1", help="address to listen on")
     parser.add_argument("--port", type=int, default=7863)
-    parser.add_argument("--model-dir", type=Path, default=Path("models"))
+    parser.add_argument("--model-file", type=Path, default=None,
+                        help="path to encrypted .pnpu model file")
+    parser.add_argument("--load-threads", type=int, default=None, help="PNPU loading threads (1..16)")
+    async_group = parser.add_mutually_exclusive_group()
+    async_group.add_argument("--async-init", dest="async_init", action="store_true", default=None)
+    async_group.add_argument("--no-async-init", dest="async_init", action="store_false")
     parser.add_argument("--api-base", default=_DEFAULT_API_BASE,
                         help=f"rerank API base URL (default: {_DEFAULT_API_BASE})")
     args = parser.parse_args()
+
+    if args.load_threads is not None and (args.load_threads <= 0 or args.load_threads > 16):
+        parser.error("--load-threads must be an integer in 1..16")
 
     # SIGTERM and Ctrl+C both unwind the ExitStack, which stops an API server this Demo started.
     previous = signal.signal(signal.SIGTERM, _interrupt)
     try:
         with ExitStack() as stack:
-            load_s = stack.enter_context(_ensure_api_server(args.api_base, args.model_dir))
+            load_s = stack.enter_context(_ensure_api_server(
+                args.api_base,
+                model_file=args.model_file,
+                async_init=args.async_init,
+                load_threads=args.load_threads,
+            ))
             info = _call(args.api_base, "/edge_extension/model", timeout=10)
             demo = Demo(args.api_base, info, load_s)
             handler = partial(RerankHandler, demo=demo)

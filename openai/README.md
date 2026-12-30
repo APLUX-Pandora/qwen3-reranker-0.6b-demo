@@ -8,8 +8,17 @@ This server exposes the rerank API only (`POST /v1/rerank`). OpenAI has no reran
 On the device, from the Demo root, after [Install](../README.md#1-install) and [Get the model](../README.md#2-get-the-model):
 
 ```bash
-sh openai/start.sh
+sh openai/start.sh --model-file models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu --port 7862
 ```
+
+Startup options:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `--model-file` | required | Explicit path to the encrypted `.pnpu` file |
+| `--load-threads` | `3` | Parallel loading threads (`1..16`) |
+| `--async-init` / `--no-async-init` | `--async-init` | Enable or disable parallel initialization |
+| `--host`, `--port` | `0.0.0.0`, `7862` | Listen address and port |
 
 Leave it running (default port `7862`, separate from LM demos on `7860` and embedding demos on `7861`). In a second terminal on the device, enter the Demo root, activate the environment and call it with curl:
 
@@ -20,7 +29,7 @@ sh openai/examples/curl/rerank.sh
 ```
 
 ```text
-{"id":"rerank-ea929e8997910e121b3979c7","model":"qwen3-reranker-0.6b","results":[{"index":1,"relevance_score":0.9989235401153564,"document":{"text":"Seasons happen because Earth's axis is tilted about 23.5 degrees, so each hemisphere receives more direct sunlight for part of the year."}},{"index":2,"relevance_score":0.0028578906785696745,"document":{"text":"Ocean tides are caused mainly by the Moon's gravity pulling on the water."}}],"usage":{"prompt_tokens":292,"total_tokens":292}}
+{"id":"rerank-24ff072e792029f1cf7a442e","model":"qwen3-reranker-0.6b","results":[{"index":1,"relevance_score":0.997873,"document":{"text":"Seasons happen because Earth's axis is tilted about 23.5 degrees, so each hemisphere receives more direct sunlight for part of the year."}},{"index":2,"relevance_score":0.002221,"document":{"text":"Ocean tides are caused mainly by the Moon's gravity pulling on the water."}}],"usage":{"prompt_tokens":292,"total_tokens":292}}
 ```
 
 Or from Python:
@@ -31,11 +40,11 @@ python openai/examples/python/rerank_search.py
 
 ```text
 Query: What causes the seasons on Earth?
-1. astro-01    0.9989  Seasons happen because Earth's axis is tilted about 23.5 deg
-2. astro-02    0.9943  地球自转轴倾斜约 23.5 度，南北半球在一年中轮流得到更直射的阳光，于是形成了四季。
-3. astro-03    0.8876  Earth's distance from the Sun changes only slightly during i
-4. astro-04    0.0346  At mid latitudes, summer days are longer than winter days, s
-5. calendar-08 0.0234  A leap year adds one day to February every four years to kee
+1. astro-02    0.9983  地球自转轴倾斜约 23.5 度，南北半球在一年中轮流得到更直射的阳光，于是形成了四季。
+2. astro-01    0.9979  Seasons happen because Earth's axis is tilted about 23.5 deg
+3. astro-03    0.6448  Earth's distance from the Sun changes only slightly during i
+4. astro-06    0.0146  The Moon goes through a full cycle of phases about every 29.
+5. weather-05  0.0090  Monsoon seasons in South Asia follow a yearly reversal of th
 Tokens: 1172
 ```
 
@@ -117,7 +126,7 @@ for r in ranked:
 Start the server with an API key of your choice in a file:
 
 ```bash
-sh openai/start.sh --api-key-file <key-file>
+sh openai/start.sh --model-file models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu --api-key-file <key-file>
 ```
 
 Copy `run/tls/cert.pem` from the device to the other machine, then:

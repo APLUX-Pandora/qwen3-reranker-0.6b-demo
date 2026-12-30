@@ -1,5 +1,6 @@
 """ctypes binding of libpandora_reranker.so (C ABI in sdk/include/pandora_reranker.h)."""
 import ctypes as C
+import json
 from pathlib import Path
 
 import pandora_runtime
@@ -33,8 +34,14 @@ def library():
         lib.pandora_reranker_last_error.argtypes = []
         lib.pandora_reranker_create.restype = C.c_int
         lib.pandora_reranker_create.argtypes = [C.c_char_p, C.c_void_p, C.POINTER(C.c_void_p)]
+        lib.pandora_reranker_create_ex.restype = C.c_int
+        lib.pandora_reranker_create_ex.argtypes = [C.c_char_p, C.c_void_p, C.c_char_p, C.POINTER(C.c_void_p)]
         lib.pandora_reranker_get_info.restype = C.c_int
         lib.pandora_reranker_get_info.argtypes = [C.c_void_p, C.POINTER(Info)]
+        lib.pandora_reranker_query_json.restype = C.c_int
+        lib.pandora_reranker_query_json.argtypes = [C.c_void_p, C.POINTER(C.c_void_p)]
+        lib.pandora_reranker_free_string.restype = None
+        lib.pandora_reranker_free_string.argtypes = [C.c_void_p]
         lib.pandora_reranker_score.restype = C.c_int
         lib.pandora_reranker_score.argtypes = [C.c_void_p, C.c_char_p, C.c_size_t, C.POINTER(C.c_char_p),
                                                C.POINTER(C.c_char_p), C.POINTER(C.c_float), C.POINTER(Statistics)]
@@ -46,3 +53,15 @@ def library():
 
 def last_error(lib):
     return (lib.pandora_reranker_last_error() or b"").decode("utf-8", "replace")
+
+
+def take_json(lib, ptr):
+    if not ptr.value:
+        return {}
+    try:
+        raw = C.cast(ptr, C.c_char_p).value
+        if raw is None:
+            return {}
+        return json.loads(raw.decode("utf-8"))
+    finally:
+        lib.pandora_reranker_free_string(ptr)

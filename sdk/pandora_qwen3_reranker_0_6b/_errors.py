@@ -1,5 +1,5 @@
 """SDK exceptions. Each has a read-only `category` (input, busy, closed, resource, authorization, backend,
-internal) that matches the C ABI error code, and a `code` (``"context_length_exceeded"`` or None)."""
+internal, unsupported) that matches the C ABI error code, and a `code` (``"context_length_exceeded"`` or None)."""
 
 
 class RerankerError(Exception):
@@ -39,7 +39,7 @@ class ClosedError(RerankerError, RuntimeError):
 
 
 class ResourceError(RerankerError, OSError):
-    """The model folder, a file or this device's target is missing or unreadable."""
+    """The model folder, file or this device's target is missing or unreadable."""
 
     _category = "resource"
 
@@ -51,7 +51,7 @@ class AuthorizationError(RerankerError, PermissionError):
 
 
 class BackendError(RerankerError, RuntimeError):
-    """QNN, Genie or Runtime failure."""
+    """PNPU or Runtime failure."""
 
     _category = "backend"
 
@@ -62,7 +62,13 @@ class InternalError(RerankerError, RuntimeError):
     _category = "internal"
 
 
+class UnsupportedFeatureError(RerankerError, NotImplementedError):
+    """Unsupported backend, option, performance_mode or NPU device_id."""
+
+    _category = "unsupported"
+
+
 # C ABI code -> exception class (pandora_reranker.h)
 BY_CODE = {1: InputError, 2: InputError, 3: ResourceError, 4: AuthorizationError, 5: BackendError,
-           6: BusyError, 7: ClosedError, 8: InternalError}
+           6: BusyError, 7: ClosedError, 8: InternalError, 9: UnsupportedFeatureError}
 CONTEXT_LENGTH = 2

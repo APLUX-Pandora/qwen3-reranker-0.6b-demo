@@ -1,6 +1,8 @@
-"""RerankerModel: score query-document pairs with Qwen3-Reranker-0.6B on the NPU."""
+"""RerankerModel: score query-document pairs with Qwen3-Reranker-0.6B on PNPU."""
 import ctypes as C
+import json
 import os
+from pathlib import Path
 import threading
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -54,55 +56,97 @@ def _query(value, what):
 
 
 class RerankerModel:
-    """Qwen3-Reranker-0.6B. Load with `from_pretrained`; release with `close()` or a `with` block."""
+    """Qwen3-Reranker-0.6B on PNPU. Load with `from_pretrained`; release with `close()` or `with`."""
 
     def __init__(self):
-        raise TypeError("Use RerankerModel.from_pretrained(model_dir)")
+        raise TypeError("Use RerankerModel.from_pretrained(...)")
 
     @classmethod
-    def from_pretrained(cls, model_dir, *, runtime=None):
-        """Load the model folder downloaded from Hugging Face (models.json, shared files and this device's
-        target). runtime: None for the default hardware settings, or a Runtime (see RUNTIME_API.md)."""
-        if not isinstance(model_dir, (str, os.PathLike)):
-            raise _errors.InputError("model_dir must be a path")
+    def from_pretrained(
+        cls,
+        model_file,
+        *,
+        async_init=True,
+        load_threads=3,
+        runtime=None,
+    ):
+        """Load an encrypted Qwen3-Reranker-0.6B .pnpu model file on PNPU."""
         if runtime is not None and not isinstance(runtime, Runtime):
             raise _errors.InputError("runtime must be a Runtime or None")
-        path = os.fspath(model_dir)
-        if not isinstance(path, str) or not path:
-            raise _errors.InputError("model_dir must be a non-empty path")
+        if runtime is not None and getattr(runtime, "_backend_kind", None) == "qnn":
+            raise _errors.UnsupportedFeatureError("Runtime with QnnOptions is not supported")
+
+        if not isinstance(async_init, bool):
+            raise _errors.InputError("async_init must be a bool")
+        if type(load_threads) is not int or load_threads <= 0 or load_threads > 16:
+            raise _errors.InputError("load_threads must be an integer in 1..16")
+
+        if not isinstance(model_file, (str, os.PathLike)):
+            raise _errors.InputError("model_file must be a path")
+        mf_str = os.fspath(model_file)
+        if not isinstance(mf_str, str) or not mf_str:
+            raise _errors.InputError("model_file must be a non-empty path")
+        mf_path = Path(os.path.abspath(os.path.expanduser(mf_str)))
+        if not mf_path.is_file():
+            raise _errors.ResourceError(f"PNPU model file not found: {mf_path}")
+
+        opts = {
+            "model_file": str(mf_path),
+            "async_init": async_init,
+            "load_threads": load_threads,
+        }
+        encoded_path = os.fsencode(str(mf_path))
+
         lib = _native.library()
         handle = C.c_void_p()
-        encoded = os.fsencode(os.path.abspath(path))
+        opts_bytes = json.dumps(opts).encode("utf-8")
         if runtime is None:
-            rc = lib.pandora_reranker_create(encoded, None, C.byref(handle))
+            rc = lib.pandora_reranker_create_ex(encoded_path, None, opts_bytes, C.byref(handle))
         else:
-            with runtime.borrow_handle() as native:  # the model takes its own reference
-                rc = lib.pandora_reranker_create(encoded, native, C.byref(handle))
+            with runtime.borrow_handle() as native:
+                rc = lib.pandora_reranker_create_ex(encoded_path, native, opts_bytes, C.byref(handle))
         if rc:
             raise _errors.BY_CODE.get(rc, _errors.InternalError)(_native.last_error(lib))
+
         self = object.__new__(cls)
         self._lib = lib
         self._handle = handle
         self._lock = threading.Lock()
         self._runtime = runtime
-        info = _native.Info(struct_size=C.sizeof(_native.Info))
-        self._check(lib.pandora_reranker_get_info(handle, C.byref(info)))
-        self._max_input_tokens = int(info.max_input_tokens)
-        self._capabilities = MappingProxyType({
-            "model_id": info.model_id.decode("utf-8"),
-            "inputs": ("text",),
-            "max_input_tokens": self._max_input_tokens,
-            "default_instruction": info.default_instruction.decode("utf-8"),
-            "score_range": (0.0, 1.0),
-            "encoding_statistics": True,
-            "max_concurrency": int(info.max_concurrency),
-        })
+        try:
+            info = _native.Info(struct_size=C.sizeof(_native.Info))
+            self._check(lib.pandora_reranker_get_info(handle, C.byref(info)))
+            q_ptr = C.c_void_p()
+            self._check(lib.pandora_reranker_query_json(handle, C.byref(q_ptr)))
+            q_info = _native.take_json(lib, q_ptr)
+            self._max_input_tokens = int(info.max_input_tokens)
+            caps = {
+                "model_id": info.model_id.decode("utf-8"),
+                "inputs": ("text",),
+                "max_input_tokens": self._max_input_tokens,
+                "default_instruction": info.default_instruction.decode("utf-8"),
+                "score_range": (0.0, 1.0),
+                "encoding_statistics": True,
+                "max_concurrency": int(info.max_concurrency),
+                "backend": q_info.get("backend", "pnpu"),
+                "model_format": q_info.get("model_format", "pnpu"),
+                "lms_authorized": bool(q_info.get("lms_authorized", True)),
+                "async_init": bool(q_info.get("async_init", True)),
+                "load_threads": int(q_info.get("load_threads", 3)),
+                "target": q_info.get("target", ""),
+            }
+            if "htp_sessions" in q_info:
+                caps["htp_sessions"] = int(q_info["htp_sessions"])
+            self._capabilities = MappingProxyType(caps)
+        except BaseException:
+            self.close()
+            raise
         return self
 
     @property
     def capabilities(self):
         """Read-only mapping: inputs, max_input_tokens, default_instruction, score_range, encoding_statistics,
-        max_concurrency and model_id."""
+        max_concurrency, model_id, backend, model_format and runtime initialization metadata."""
         return self._capabilities
 
     def rerank(self, query, documents, *, instruction=None, top_n=None):

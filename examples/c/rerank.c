@@ -1,5 +1,6 @@
 /* Score three documents for one query with the C ABI and print them best first.
- * Usage: examples/c/rerank [model-dir]   (default: models) */
+ * Usage: examples/c/rerank [model-file]
+ *        (default: models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu) */
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -8,7 +9,7 @@
 #define COUNT 3
 
 int main(int argc, char** argv) {
-  const char* model_dir = argc > 1 ? argv[1] : "models";
+  const char* model_file = argc > 1 ? argv[1] : "models/targets/pnpu/Qwen3-Reranker-0.6B-Q8_0.pnpu";
   const char* query = "What causes the seasons on Earth?";
   const char* documents[COUNT] = {
       "A marathon is 42.195 kilometres long.",
@@ -19,7 +20,7 @@ int main(int argc, char** argv) {
   const char* queries[COUNT] = {query, query, query};
 
   pandora_reranker_t* model = NULL;
-  if (pandora_reranker_create(model_dir, NULL, &model) != PANDORA_RERANKER_OK) {
+  if (pandora_reranker_create(model_file, NULL, &model) != PANDORA_RERANKER_OK) {
     fprintf(stderr, "load failed: %s\n", pandora_reranker_last_error());
     return 1;
   }
